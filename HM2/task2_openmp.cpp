@@ -8,15 +8,6 @@
 using namespace std;
 
 
-#include <iostream>
-#include <vector>
-#include <algorithm>
-
-using namespace std;
-
-struct Point {
-    double x, y;
-};
 
 void sort_for_angle(vector <pair <double, double>>& v) {
     double cx = 0, cy = 0;
@@ -36,7 +27,7 @@ void sort_for_angle(vector <pair <double, double>>& v) {
 
         return angleA < angleB;
     }
-);
+    );
 }
 
 // \[D=(x_2-x_1)(y-y_1)-(y_2-y_1)(x-x_1)\]
@@ -234,6 +225,25 @@ void divide(vector<pair <double, double>>& points, vector<int>& groups) {
     divide(right, groups);
 }
 
+void divide_t(const int num_points, vector<int>& groups) {
+    int n = num_points;
+
+    // Если в группе осталось 2 или 3 точки
+    if (n <= 3) {
+        groups.push_back(n);
+        return;
+    }
+
+    // Делим группу на две части
+    int left = n / 2;
+
+    int right = (n + 1) / 2;
+
+    // Рекурсивно делим обе части
+    divide_t(left, groups);
+    divide_t(right, groups);
+}
+
 int main(int argc, char* argv[]) {
     long num_points;
     
@@ -242,7 +252,6 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     int thread_count = strtol(argv[1], NULL, 10);
-
     freopen(argv[2], "r", stdin);
     freopen(argv[3], "w", stdout);
 
@@ -258,14 +267,16 @@ int main(int argc, char* argv[]) {
         return a.second < b.second;
     });
     vector <int> groups;
-    divide(points, groups);
+    divide_t(num_points, groups);
+
     vector <bool> acc_group(groups.size(), true);
     vector <int> rep(groups.size(), 0);
     for (int i = 1; i < groups.size(); ++i) {
         rep[i] += groups[i - 1] + rep[i - 1];
     }
-vector<vector<pair<double, double>>> ans_points(groups.size());
-
+    vector<vector<pair<double, double>>> ans_points(groups.size());
+    double start, finish;
+    start = omp_get_wtime();
 #pragma omp parallel num_threads(thread_count)
 {
     #pragma omp for
@@ -292,19 +303,21 @@ vector<vector<pair<double, double>>> ans_points(groups.size());
         }
     }
 }
-// cout << num_points << endl;
+    // cout << num_points << endl;
 
-// int it = 0;
-// for (int i = 0; i < ans_points.size(); ++i) {
-//     if (acc_group[i]) {
-//         cout << "0 " << i << " " << ans_points[i].size() << endl;
-//         for (int j = 0; j < ans_points[i].size(); ++j) {
-//             cout << ans_points[i][j].first << " " << ans_points[i][j].second << endl;
-//         }
-//     }
-// }
-cout << ans_points[0].size() << endl;
-for (pair<double, double> i : ans_points[0]) {
-    cout << i.first << " " << i.second << endl;
-}
+    // int it = 0;
+    // for (int i = 0; i < ans_points.size(); ++i) {
+    //     if (acc_group[i]) {
+    //         cout << "0 " << i << " " << ans_points[i].size() << endl;
+    //         for (int j = 0; j < ans_points[i].size(); ++j) {
+    //             cout << ans_points[i][j].first << " " << ans_points[i][j].second << endl;
+    //         }
+    //     }
+    // }
+    finish = omp_get_wtime();
+    cout << "Elapsed time = " << finish - start << " seconds" << endl;
+    cout << ans_points[0].size() << endl;
+    for (pair<double, double> i : ans_points[0]) {
+        cout << i.first << " " << i.second << endl;
+    }
 }
